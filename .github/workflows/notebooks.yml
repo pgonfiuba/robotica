@@ -1,0 +1,37 @@
+name: Notebooks
+
+# Verifica que robolib pase sus pruebas y que todas las notebooks corran de principio a fin
+# en un entorno limpio (como el de un alumno o Colab). No modifica el repositorio.
+on:
+  pull_request:
+    branches: [main, '2027']
+  workflow_dispatch:
+
+jobs:
+  ejecutar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      MUJOCO_GL: egl            # MuJoCo sin pantalla
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Dependencias del sistema (videos y render sin pantalla)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri
+
+      - name: Instalar robolib
+        run: pip install -e ".[pruebas]"
+
+      - name: Pruebas de robolib
+        run: pytest -q tests
+
+      - name: Ejecutar notebooks
+        run: python .github/scripts/ejecutar_notebooks.py
