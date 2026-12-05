@@ -160,3 +160,170 @@ class DoblePendulo(rtb.DHRobot):
         q2 = math.atan2(s2, c2)
         q1 = math.atan2(y, x) - math.atan2(a2 * s2, a1 + a2 * c2)
         return np.array([q1, q2])
+
+
+# =============================================================================
+# SCARA
+# =============================================================================
+class Scara(rtb.DHRobot):
+    """
+    Robot SCARA: dos juntas de rotación en el plano XY, una prismática en z y
+    una de rotación para la orientación de la herramienta.
+
+    Parámetros
+    ----------
+    a1, a2 : largos de los eslabones [m]
+    carrera : recorrido de la junta prismática [m]
+
+    Ver: 02_cinematica_posicion/1.cinematica_SCARA.ipynb
+    """
+
+    def __init__(self, a1=0.2, a2=0.2, carrera=0.5):
+        super().__init__([
+            rtb.RevoluteDH(a=a1, qlim=[-np.pi, np.pi]),
+            rtb.RevoluteDH(a=a2, qlim=[-np.pi, np.pi]),
+            rtb.PrismaticDH(qlim=[0.0, carrera]),
+            rtb.RevoluteDH(qlim=[-np.pi, np.pi]),
+        ], name='SCARA')
+
+    def configuracion(self, q):
+        """Configuración del codo: signo de sin(q2) (+1 o -1)."""
+        return 1 if np.sin(q[1]) >= 0 else -1
+
+    def ikine_a(self, T, conf=+1, q1_actual=0.0):
+        """
+        Cinemática inversa analítica.
+
+        Parámetros
+        ----------
+        T : SE3 o matriz homogénea 4x4. Pose deseada de la terna 4.
+        conf : +1 o -1. Configuración del codo (signo de q2).
+        q1_actual : valor de q1 si el punto está sobre el eje de la junta 1 (singularidad).
+
+        Devuelve q (4,). Lanza ``ValueError`` si el punto no es alcanzable.
+
+        Ver: 02_cinematica_posicion/1.cinematica_SCARA.ipynb
+        """
+        A = T.A if isinstance(T, sm.SE3) else np.asarray(T)
+        a1, a2 = self.links[0].a, self.links[1].a
+        px, py, pz = A[:3, 3]
+        r2 = px**2 + py**2
+        if r2 > (a1 + a2)**2 + 1e-12 or r2 < (a1 - a2)**2 - 1e-12:
+            raise ValueError(f'el punto ({px:.4f}, {py:.4f}) no es alcanzable')
+
+        q = np.zeros(4)
+        c2 = np.clip((r2 - a1**2 - a2**2) / (2 * a1 * a2), -1.0, 1.0)
+        s2 = (1 if conf >= 0 else -1) * np.sqrt(1 - c2**2)
+        q[1] = np.arctan2(s2, c2)
+        if r2 < 1e-12:
+            q[0] = q1_actual
+        else:
+            q[0] = np.arctan2(py, px) - np.arctan2(a2 * s2, a1 + a2 * c2)
+        q[2] = pz
+        q[3] = np.arctan2(A[1, 0], A[0, 0]) - q[0] - q[1]
+        rot = [0, 1, 3]                                  # juntas de rotación
+        q[rot] = np.angle(np.exp(1j * q[rot]))           # en (-pi, pi]
+        return q
+
+
+# =============================================================================
+# ABB IRB140
+# =============================================================================
+class IRB140(rtb.DHRobot):
+    """
+    Robot industrial ABB IRB140 (6 juntas de rotación, muñeca esférica).
+
+    Parámetros
+    ----------
+    ternas : 'clase' o 'robot'
+        'clase': asignación de ternas vista en clase, desde el hombro (terna 0) hasta el
+            centro de la muñeca (terna 6), sin offsets.
+            Ver: 02_cinematica_posicion/2.cinematica_IRB140.ipynb
+        'robot': las mismas ternas más la altura de la base (d1 = 0.352 m), la brida
+            (d6 = 0.065 m) y los offsets de q2 y q3, de modo que q = 0 y las poses
+            coinciden con las del robot real.
+            Ver: 02_cinematica_posicion/3.cinematica_IRB140_rtb.ipynb
+    """
+
+    def __init__(self, ternas='clase'):
+        if ternas == 'clase':
+            d1, d6, off2, off3 = 0.0, 0.0, 0.0, 0.0
+        elif ternas == 'robot':
+            d1, d6, off2, off3 = 0.352, 0.065, -np.pi / 2, np.pi
+        else:
+            raise ValueError("ternas debe ser 'clase' o 'robot'")
+        super().__init__([
+            rtb.RevoluteDH(alpha=-np.pi / 2, a=0.070, d=d1),
+            rtb.RevoluteDH(a=0.360, offset=off2),
+            rtb.RevoluteDH(alpha=np.pi / 2, offset=off3),
+            rtb.RevoluteDH(d=0.380, alpha=-np.pi / 2),
+            rtb.RevoluteDH(alpha=np.pi / 2),
+            rtb.RevoluteDH(d=d6),
+        ], name=f'IRB140 ({ternas})')
+        self.ternas = ternas
+
+    def configuracion(self, q):
+        """Vector de configuración [hombro, codo, muñeca], cada uno +1 o -1."""
+        th = np.asarray(q) + self.offset                  # ángulos de las ternas de clase
+        L = self.links
+        g = np.array([
+            L[3].d * np.sin(th[1] + th[2]) + L[1].a * np.cos(th[1]) + L[0].a,
+            np.cos(th[2]),
+            np.sin(th[4]),
+        ])
+        return np.where(g >= 0, 1, -1)
+
+    def ikine_a(self, T, conf=(1, -1, 1), q1_actual=0.0, q4_actual=0.0):
+        """
+        Cinemática inversa analítica (desacople entre posición de la muñeca y orientación).
+
+        Parámetros
+        ----------
+        T : SE3 o matriz homogénea 4x4. Pose deseada de la terna 6.
+        conf : (hombro, codo, muñeca), cada uno +1 o -1.
+        q1_actual, q4_actual : valores que se usan en las singularidades de hombro
+            (muñeca sobre el eje z0) y de muñeca (q5 = 0).
+
+        Devuelve q (6,). Lanza ``ValueError`` si el punto no es alcanzable.
+
+        Ver: 02_cinematica_posicion/2.cinematica_IRB140.ipynb
+        """
+        L = self.links
+        A = T.A if isinstance(T, sm.SE3) else np.asarray(T)
+        # Llevo la pose a las ternas de clase: quito la base (d1) y la brida (d6)
+        A = sm.SE3(0, 0, -L[0].d).A @ A @ sm.SE3(0, 0, -L[5].d).A
+        px, py, pz = A[:3, 3]
+        a1, a2, d4 = L[0].a, L[1].a, L[3].d
+        th = np.zeros(6)
+
+        # Posición de la muñeca: q1, q2, q3
+        if np.hypot(px, py) < 1e-9:
+            th[0] = q1_actual + self.offset[0]
+        else:
+            th[0] = np.arctan2(conf[0] * py, conf[0] * px)
+        rho = px * np.cos(th[0]) + py * np.sin(th[0]) - a1
+        s3 = (rho**2 + pz**2 - a2**2 - d4**2) / (2 * a2 * d4)
+        if abs(s3) > 1 + 1e-12:
+            raise ValueError(f'el punto ({px:.4f}, {py:.4f}, {pz:.4f}) no es alcanzable')
+        s3 = np.clip(s3, -1.0, 1.0)
+        th[2] = np.arctan2(s3, conf[1] * np.sqrt(1 - s3**2))
+        s2 = rho * d4 * np.cos(th[2]) - (d4 * np.sin(th[2]) + a2) * pz
+        c2 = rho * (d4 * np.sin(th[2]) + a2) + d4 * np.cos(th[2]) * pz
+        th[1] = np.arctan2(s2, c2)
+
+        # Orientación: R_63 = R_30^T R_60
+        R_30 = np.eye(3)
+        for i in range(3):
+            R_30 = R_30 @ sm.SE3.Rz(th[i]).R @ sm.SE3.Rx(L[i].alpha).R
+        R_63 = R_30.T @ A[:3, :3]
+        c5 = np.clip(R_63[2, 2], -1.0, 1.0)
+        th[4] = np.arctan2(conf[2] * np.sqrt(1 - c5**2), c5)
+        if np.hypot(R_63[0, 2], R_63[1, 2]) < 1e-9:
+            # Singularidad de muñeca: solo queda determinada q4 + q6
+            th[3] = q4_actual + self.offset[3]
+            th[5] = np.arctan2(R_63[1, 0], R_63[0, 0]) - th[3]
+        else:
+            th[3] = np.arctan2(conf[2] * R_63[1, 2], conf[2] * R_63[0, 2])
+            th[5] = np.arctan2(conf[2] * R_63[2, 1], -conf[2] * R_63[2, 0])
+
+        return np.angle(np.exp(1j * (th - self.offset)))     # en (-pi, pi]
