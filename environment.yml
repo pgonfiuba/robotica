@@ -1,0 +1,25 @@
+# Entorno para las notebooks de Robótica
+#
+#   conda env create -f environment.yml
+#   conda activate robotica2
+#
+# IMPORTANTE si en la máquina está ROS 2: crear el entorno y abrir Jupyter en una
+# terminal SIN "source /opt/ros/.../setup.bash" (o anteponer "env -u PYTHONPATH").
+# Si no, pip ve los paquetes de ROS (p. ej. xacro) como instalados y no los baja.
+name: robotica2
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - ffmpeg              # videos de las animaciones
+  - jupyterlab
+  - notebook
+  - ipykernel
+  - ipympl
+  - ipywidgets
+  - pip
+  - pip:
+      - -e .            # robolib y sus dependencias (roboticstoolbox, mujoco, ...)
+      - control         # python-control
+      - swift-sim       # visualizador 3D de roboticstoolbox
