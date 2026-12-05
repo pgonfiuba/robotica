@@ -21,7 +21,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 
 # Notebooks que se omiten, con el motivo. Esta lista debería quedar vacía.
 OMITIR = {
-    '3. Cinemática - Velocidades/singularidades_IRB140.ipynb':
+    '03_cinematica_velocidades/singularidades_IRB140.ipynb':
         'error conocido en ikine_a (se corrige al migrar el tema 03)',
 }
 

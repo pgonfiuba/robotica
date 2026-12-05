@@ -26,7 +26,7 @@ acá primero y después en el código.
   en Control de Posición).
 - En las notebooks **posteriores**, ese mismo código se importa de `robolib`.
 - Cada función de `robolib` indica en su docstring en qué notebook se explica
-  (`Ver: 4. Trayectorias/movimiento_joint.ipynb`). La biblioteca no contiene nada que no se haya
+  (`Ver: 04_trayectorias/movimiento_joint.ipynb`). La biblioteca no contiene nada que no se haya
   visto antes en el curso.
 - Lo que **nunca es tema** (animaciones, estilo de gráficos, configuración del entorno) vive
   siempre en `robolib`.

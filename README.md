@@ -11,13 +11,13 @@ y [MuJoCo](https://mujoco.org).
 
 | Tema | Carpeta |
 |---|---|
-| 1. Sistemas de referencia | `1. Sistemas de Referencia` |
-| 2. Cinemática de posición | `2. Cinemática - Posición` |
-| 3. Cinemática de velocidades | `3. Cinemática - Velocidades` |
-| 4. Trayectorias | `4. Trayectorias` |
-| 5. Dinámica | `5. Dinamica` |
-| 6. Control de posición | `6. Control de Posicion` |
-| 7. Control de fuerzas | `7. Control de Fuerzas` |
+| 1. Sistemas de referencia | [`01_sistemas_de_referencia`](01_sistemas_de_referencia) |
+| 2. Cinemática de posición | [`02_cinematica_posicion`](02_cinematica_posicion) |
+| 3. Cinemática de velocidades | [`03_cinematica_velocidades`](03_cinematica_velocidades) |
+| 4. Trayectorias | [`04_trayectorias`](04_trayectorias) |
+| 5. Dinámica | [`05_dinamica`](05_dinamica) |
+| 6. Control de posición | [`06_control_posicion`](06_control_posicion) |
+| 7. Control de fuerzas | [`07_control_fuerzas`](07_control_fuerzas) |
 
 ## Cómo usar las notebooks
 
