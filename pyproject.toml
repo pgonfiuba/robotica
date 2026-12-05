@@ -18,6 +18,7 @@ dependencies = [
     "roboticstoolbox-python>=1.5",
     "spatialmath-python",
     "mujoco>=3.2",
+    "mediapy",     # lo usan 5a/5b hasta migrarlas a robolib.animacion.video_mujoco
 ]
 
 [project.optional-dependencies]
