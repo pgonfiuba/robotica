@@ -137,6 +137,15 @@ graficos.usar_estilo()
 - Mientras la reorganización está en desarrollo, se instala desde la rama (`@2027`) en lugar
   de la etiqueta.
 
+### Notación matemática (celdas markdown)
+
+- **Vectores**: minúscula en negrita, sin flecha: `$\mathbf{p}$`, `$\mathbf{k}$`, `$\mathbf{q}$`.
+  Los ejes de las ternas son versores: `$\mathbf{x}_1$`, `$\mathbf{z}_0$`.
+- **Matrices**: mayúscula: `$R$`, `$A^1_0$`, `$M(\mathbf{q})$`.
+- **Transpuesta**: `^\top` (`$R^\top$`, `$[3,4,5]^\top$`).
+- **Escalares**: cursiva normal (`$\theta$`, `$q_1$`).
+- Los cuaterniones se escriben `$Q$`.
+
 ## 6. Gráficos
 
 - Un único estilo (`graficos.usar_estilo()`): tamaños, fuentes, grilla, colores.
