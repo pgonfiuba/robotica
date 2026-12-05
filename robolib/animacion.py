@@ -131,7 +131,7 @@ def animar_robot(robot, q, Ts, *, q_ref=None, estela=True, fps=30, fondo=None, t
 # -----------------------------------------------------------------------------
 # Ternas en 3D
 # -----------------------------------------------------------------------------
-def animar_ternas(T, Ts, *, estela=False, fps=30, escala=None, titulo='', guardar=None):
+def animar_ternas(T, Ts, *, estela=False, fps=30, escala=None, fondo=None, titulo='', guardar=None):
     """
     Anima una terna (sistema de referencia) que se mueve en el espacio.
 
@@ -143,6 +143,8 @@ def animar_ternas(T, Ts, *, estela=False, fps=30, escala=None, titulo='', guarda
     estela : bool. Dibuja el camino recorrido por el origen de la terna.
     escala : largo de los ejes dibujados [m]. Por defecto, 1 para rotaciones y
         un 20 % del tamaño del recorrido para poses.
+    fondo : función ax -> None, opcional
+        Dibuja elementos fijos (por ejemplo, el eje de una rotación).
 
     Se dibuja también la terna fija {0} en el origen (gris). Ejes: x rojo, y verde, z azul.
     """
@@ -176,6 +178,8 @@ def animar_ternas(T, Ts, *, estela=False, fps=30, escala=None, titulo='', guarda
     if titulo:
         ax.set_title(titulo)
 
+    if fondo is not None:
+        fondo(ax)
     colores_ejes = ['r', 'g', 'b']
     for j in range(3):                         # terna fija {0}
         e = np.eye(3)[j] * escala
