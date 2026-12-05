@@ -2,7 +2,7 @@
 Ejecuta las notebooks del repositorio y verifica que corran de principio a fin.
 
 No modifica las notebooks (las salidas guardadas se generan a mano, ver CONVENCIONES.md).
-Las celdas de instalación (%pip / !pip) se omiten: el entorno ya tiene todo instalado.
+Las líneas de instalación (%pip / !pip) se reemplazan por `pass`: el entorno ya tiene todo instalado.
 
 Uso:
     python .github/scripts/ejecutar_notebooks.py               # todas
@@ -32,7 +32,7 @@ def ejecutar(ruta):
     nb = nbformat.read(ruta, as_version=4)
     for celda in nb.cells:
         if celda.cell_type == 'code':
-            celda.source = _INSTALACION.sub(r'\1# (omitido en CI) \2', celda.source)
+            celda.source = _INSTALACION.sub(r'\1pass  # (omitido en CI) \2', celda.source)
     cliente = NotebookClient(nb, timeout=1200, kernel_name='python3',
                              resources={'metadata': {'path': str(ruta.parent)}})
     cliente.execute()
