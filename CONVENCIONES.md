@@ -56,13 +56,18 @@ Nada de redefinirlo con otros valores en una notebook.
     (inercia del rotor `Jm`, rozamiento `B`/`Tc`, reducción `G`) y la **masa del motor 2
     montado en el extremo del eslabón 1**.
 - Las notebooks de dinámica y control dicen explícitamente qué configuración usan.
-- _Pendiente_: valores concretos (material y sección de los eslabones, motor y reductor).
-  Se mantiene `a1 = a2 = 0.2 m`.
+- **Eslabones**: barras macizas de aluminio (ρ = 2700 kg/m³) de sección cuadrada 20 × 20 mm,
+  distancia entre ejes `a1 = a2 = 0.2 m` (largo total 0.22 m). Resulta, para cada eslabón,
+  `m = 0.2376 kg`, centro de masa a 0.1 m de la junta e `Izz = m·(L² + w²)/12 = 9.66e-4 kg·m²`.
+- **Reducción baja**, para que el acoplamiento dinámico entre ejes se note y el control tenga
+  trabajo que hacer.
+- _Pendiente_: motor y reductor de catálogo.
 
 ### SCARA e IRB140
 
-- _Pendiente_: unificar las definiciones actuales (`cinematica_SCARA`, `ejercicios_parcial`,
-  `cinematica_IRB140_RTB`, `singularidades_IRB140`, `jacobiano_simbolico`).
+- Se unifican al trabajar cada tema, según lo que necesite ese contexto. Definiciones actuales:
+  `cinematica_SCARA`, `ejercicios_parcial`, `cinematica_IRB140_RTB`, `singularidades_IRB140`,
+  `jacobiano_simbolico`.
 
 ## 4. Convenciones de modelado y simulación
 
@@ -142,13 +147,26 @@ _Pendiente_: ajustar cuando `robolib` sea instalable.
 
 - Un *workflow* de GitHub Actions ejecuta todas las notebooks en cada *pull request*.
   Una notebook que no corre de principio a fin no se integra.
-- _Pendiente_: política de salidas guardadas (notebooks limpias con `nbstripout`,
-  o con salidas para leerlas en GitHub).
+- Las notebooks se guardan **con sus resultados**, para poder leerlas directamente en GitHub.
+  Antes de cada commit se ejecutan completas, de principio a fin, para que las salidas sean
+  consistentes. Las animaciones deben tener un tamaño razonable (pocos MB por notebook).
 
-## 10. Pendientes
+## 10. Estructura de carpetas
 
-- Valores del doble péndulo realista (punto 3).
-- Unificación de SCARA e IRB140 (punto 3).
-- Política de salidas de las notebooks (punto 9).
-- Nombres de carpetas: los acentos y espacios complican rutas, URLs de Colab y terminal.
-  ¿Se renombran (por ejemplo, `02_cinematica_posicion`)?
+Sin acentos ni espacios (facilitan rutas, URLs de Colab y uso desde la terminal), con número
+de orden y un `README.md` por tema:
+
+```
+01_sistemas_de_referencia/
+02_cinematica_posicion/
+03_cinematica_velocidades/
+04_trayectorias/
+05_dinamica/
+06_control_posicion/
+07_control_fuerzas/
+robolib/
+```
+
+## 11. Pendientes
+
+- Motor y reductor del doble péndulo (punto 3).
