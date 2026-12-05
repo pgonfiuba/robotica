@@ -1,0 +1,88 @@
+<mujoco model="doble_pendulo_ideal">
+  <!-- =====================================================================
+       DOBLE PÉNDULO - MODELO IDEAL
+       Réplica exacta del modelo nominal de roboticstoolbox (rtb):
+       misma geometría, mismas masas e inercias, mismos motores.
+       Es la "verdad de referencia" para ensayar los controladores.
+       Unidades SI. Ángulos en radianes.
+       ===================================================================== -->
+
+  <compiler angle="radian" autolimits="true"/>
+
+  <!-- CONFIGURACIÓN DE LA SIMULACIÓN
+       - timestep: paso de integración de la física (0.1 ms). El controlador corre más
+         lento (Ts = 1 ms, múltiplo del timestep) y ve a la planta como un sistema continuo.
+       - gravity: en -Y, igual que en rtb (gravity=[0,-9.8,0]). El movimiento ocurre en el
+         plano XY vertical y la terna mundo coincide con la terna base de DH.
+       - integrator: RK4, explícito de 4to orden (comparable al RK45 de rtb).
+       - contact: deshabilitado. El modelo de rtb no tiene colisiones. -->
+  <option timestep="1e-4" gravity="0 -9.8 0" integrator="RK4">
+    <flag contact="disable"/>
+  </option>
+
+  <!-- APARIENCIA (solo afecta la visualización) -->
+  <visual>
+    <global offwidth="640" offheight="640"/>
+    <headlight ambient="0.3 0.3 0.3" diffuse="0.3 0.3 0.3" specular="0 0 0"/>
+  </visual>
+  <asset>
+    <texture name="grilla" type="2d" builtin="checker" width="512" height="512"
+             rgb1="0.9 0.9 0.9" rgb2="0.82 0.82 0.82"/>
+    <material name="grilla" texture="grilla" texrepeat="20 20" texuniform="true" specular="0" shininess="0"/>
+    <material name="verde" rgba="0.1 0.6 0.1 1"/>
+    <material name="azul"  rgba="0.1 0.2 0.8 1"/>
+    <material name="rojo"  rgba="0.8 0.1 0.1 1"/>
+  </asset>
+
+  <!-- VALORES POR DEFECTO: todas las juntas son de rotación alrededor de Z -->
+  <default>
+    <joint type="hinge" axis="0 0 1"/>
+  </default>
+
+  <worldbody>
+    <light directional="true" pos="0 0 2" dir="0 0 -1" diffuse="0.3 0.3 0.3" specular="0.1 0.1 0.1" castshadow="false"/>
+    <!-- Cámara fija mirando el plano XY de frente: X a la derecha, Y hacia arriba -->
+    <camera name="frente" pos="0 0 1.2" xyaxes="1 0 0 0 1 0"/>
+    <geom name="fondo" type="plane" size="1 1 0.01" pos="0 0 -0.05" material="grilla"/>
+
+    <!-- ESLABÓN 0 (base fija). Solo visual: representa al motor 1 -->
+    <geom name="motor1" type="cylinder" size="0.03 0.02" material="verde"/>
+
+    <!-- ESLABÓN 1
+         La terna del cuerpo está sobre el eje de la junta 1, con X a lo largo del eslabón.
+         En DH estándar la terna 1 está en el extremo del eslabón (por eso en rtb r=[-0.1,0,0]);
+         acá el centro de masa queda a +0.1 m de la junta: es el mismo punto. -->
+    <body name="link1" pos="0 0 0">
+      <!-- MOTOR 1 + REDUCTOR, expresados del lado de la junta:
+           armature     = Jm*N^2 = 1e-4*10^2 = 0.01 kg.m2   (inercia del rotor reflejada; rtb: Jm*G^2)
+           damping      = B*N^2  = 0.01*10^2 = 1.0 N.m.s/rad (rozamiento viscoso reflejado; rtb: B*G^2)
+           frictionloss = Tc*N   = 0                         (rozamiento seco; rtb: Tc*G) -->
+      <joint name="q1" armature="0.01" damping="1.0" frictionloss="0"/>
+      <!-- MuJoCo exige una inercia físicamente posible (Ixx+Iyy >= Izz). En rtb solo Izz es
+           no nula; como todas las juntas giran alrededor de Z, Ixx e Iyy no intervienen
+           en la dinámica plana y se eligen iguales a Izz. -->
+      <inertial pos="0.1 0 0" mass="1.0" diaginertia="1e-3 1e-3 1e-3"/>
+      <geom name="link1" type="box" pos="0.1 0 0" size="0.11 0.01 0.01" material="azul"/>
+
+      <!-- ESLABÓN 2: la junta 2 está a a1 = 0.2 m de la junta 1 -->
+      <body name="link2" pos="0.2 0 0">
+        <!-- MOTOR 2 + REDUCTOR (mismos valores que el motor 1) -->
+        <joint name="q2" armature="0.01" damping="1.0" frictionloss="0"/>
+        <inertial pos="0.1 0 0" mass="1.5" diaginertia="1e-4 1e-4 1e-4"/>
+        <geom name="motor2" type="cylinder" size="0.02 0.015" pos="0 0 0.01" material="verde"/>
+        <geom name="link2" type="box" pos="0.1 0 0.025" size="0.11 0.01 0.01" material="rojo"/>
+        <!-- Extremo (TCP): a2 = 0.2 m de la junta 2 -->
+        <site name="tool0" pos="0.2 0 0" size="0.008" rgba="1 0.8 0 1"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- ACTUADORES: motor + reductor
+       - La entrada (data.ctrl) es el TORQUE DEL MOTOR u [N.m].
+       - gear = N: el torque que llega a la junta es N*u.
+       - Modelo ideal: sin límite de torque (no se define ctrlrange). -->
+  <actuator>
+    <motor name="motor1" joint="q1" gear="10"/>
+    <motor name="motor2" joint="q2" gear="10"/>
+  </actuator>
+</mujoco>
