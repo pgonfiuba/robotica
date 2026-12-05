@@ -1,0 +1,18 @@
+"""
+robolib: biblioteca de apoyo para las notebooks de Robótica.
+
+Criterio (ver CONVENCIONES.md): cada tema se escribe completo en la notebook donde se
+enseña; en las notebooks posteriores se importa de acá. Lo que nunca es tema (gráficos,
+animaciones, configuración del entorno) vive siempre acá.
+
+Módulos:
+    entorno     detección de Colab y configuración (se aplica al importar robolib)
+    modelos     robots del curso (DoblePendulo, ...)
+    graficos    estilo y figuras estándar
+    animacion   animaciones de robots planos, ternas 3D y videos de MuJoCo
+"""
+from . import entorno
+
+entorno.configurar()
+
+__version__ = '2027.0.dev0'
