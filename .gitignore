@@ -1,0 +1,8 @@
+__pycache__/
+*.egg-info/
+.ipynb_checkpoints/
+.venv/
+build/
+
+# Modelos MJCF que escriben las notebooks con %%writefile (la fuente es la notebook)
+6. Control de Posicion/dp_*.xml

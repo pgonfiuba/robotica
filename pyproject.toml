@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robolib"
+version = "2027.0.dev0"
+description = "Biblioteca de apoyo para las notebooks de Robótica (modelos, gráficos y animaciones)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2",
+    "scipy",
+    "sympy",
+    "matplotlib>=3.7",
+    "ipython",
+    "tqdm",
+    "roboticstoolbox-python>=1.5",
+    "spatialmath-python",
+    "mujoco>=3.2",
+    "mediapy",     # lo usan 5a/5b hasta migrarlas a robolib.animacion.video_mujoco
+]
+
+[project.optional-dependencies]
+pruebas = ["pytest", "nbclient", "nbformat", "ipykernel"]
+
+[tool.setuptools]
+packages = ["robolib"]
+
+[tool.setuptools.package-data]
+robolib = ["*.mplstyle"]

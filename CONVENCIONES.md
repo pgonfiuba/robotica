@@ -128,11 +128,14 @@ import numpy as np
 import matplotlib.pyplot as plt
 import roboticstoolbox as rtb
 import spatialmath as sm
-from robolib import graficos
+from robolib import graficos, animacion
 graficos.usar_estilo()
 ```
 
-_Pendiente_: ajustar cuando `robolib` sea instalable.
+- Al importar `robolib` se configura el entorno (por ejemplo, MuJoCo en Colab): por eso
+  `robolib` se importa **antes** que `mujoco`.
+- Mientras la reorganización está en desarrollo, se instala desde la rama (`@2027`) en lugar
+  de la etiqueta.
 
 ## 6. Gráficos
 
