@@ -59,9 +59,25 @@ Nada de redefinirlo con otros valores en una notebook.
 - **Eslabones**: barras macizas de aluminio (ρ = 2700 kg/m³) de sección cuadrada 20 × 20 mm,
   distancia entre ejes `a1 = a2 = 0.2 m` (largo total 0.22 m). Resulta, para cada eslabón,
   `m = 0.2376 kg`, centro de masa a 0.1 m de la junta e `Izz = m·(L² + w²)/12 = 9.66e-4 kg·m²`.
-- **Reducción baja**, para que el acoplamiento dinámico entre ejes se note y el control tenga
-  trabajo que hacer.
-- _Pendiente_: motor y reductor de catálogo.
+- **Reducción baja** (`G = 10` en ambos ejes), para que el acoplamiento dinámico entre ejes
+  se note y el control tenga trabajo que hacer.
+- **Motores genéricos**, con valores típicos de catálogo pero sin marca ni modelo: la selección
+  de motores reales es parte del trabajo de los alumnos.
+
+| Parámetro (lado del motor) | Motor 1 (en la base) | Motor 2 (sobre el eslabón 1) |
+|---|---|---|
+| Inercia del rotor `Jm` | 1.4e-5 kg·m² | 1.1e-6 kg·m² |
+| Rozamiento viscoso `B` | 5e-5 N·m·s/rad | 5e-6 N·m·s/rad |
+| Torque nominal (continuo) | 0.18 N·m | 0.03 N·m |
+| Torque pico | 1.0 N·m | 0.25 N·m |
+| Masa motor + reductor | (no afecta: va fijo) | 0.25 kg, cilindro de r = 12.5 mm sobre el eje 2 |
+
+- Con motores, el eslabón 1 incluye al motor 2: `m1 = 0.4876 kg`, centro de masa a 0.1513 m
+  de la junta 1, `Izz1 = 2.20e-3 kg·m²`. El eslabón 2 no cambia.
+- Verificación (dinámica inversa sobre la trayectoria de `1.control_PD`): torque máximo de motor
+  0.17 / 0.03 N·m y valor eficaz 0.12 / 0.02 N·m, dentro de los valores nominales.
+  `M11` varía entre 0.018 y 0.037 kg·m² según `q2`, y `Jm·G²` representa solo un 4–8 % de esa
+  inercia: el acoplamiento y la no linealidad pesan.
 
 ### SCARA e IRB140
 
@@ -166,7 +182,3 @@ de orden y un `README.md` por tema:
 07_control_fuerzas/
 robolib/
 ```
-
-## 11. Pendientes
-
-- Motor y reductor del doble péndulo (punto 3).
