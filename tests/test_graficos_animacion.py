@@ -51,7 +51,8 @@ def test_graficar_error_y_trayectoria():
 def test_animar_robot_y_puntos():
     t, q, _ = _datos(N=100)
     dp = DoblePendulo()
-    html = animacion.animar_robot(dp, q, 0.01, q_ref=q, fps=10)
+    html = animacion.animar_robot(dp, q, 0.01, q_ref=q, fps=10,
+                                  curva_extra=lambda qk: dp.fkine(qk).t[:2] + 0.05 * np.c_[[1, 0], [0, 1]].T)
     assert '<video' in html.data or 'animation' in html.data.lower()
     P = np.zeros((100, 3, 2))
     P[:, 1, 0] = 0.2

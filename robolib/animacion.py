@@ -50,8 +50,8 @@ def _limites(P, margen=0.1):
 # -----------------------------------------------------------------------------
 # Robots planos
 # -----------------------------------------------------------------------------
-def animar_puntos(P, Ts, *, P_ref=None, estela=True, fps=30, fondo=None, titulo='',
-                  guardar=None):
+def animar_puntos(P, Ts, *, P_ref=None, estela=True, fps=30, fondo=None, curva_extra=None,
+                  titulo='', guardar=None):
     """
     Anima una cadena plana dada por las posiciones de sus juntas.
 
@@ -67,12 +67,19 @@ def animar_puntos(P, Ts, *, P_ref=None, estela=True, fps=30, fondo=None, titulo=
         Dibuja el camino recorrido por el extremo.
     fondo : función ax -> None, opcional
         Dibuja elementos fijos (por ejemplo, una pared de contacto).
+    curva_extra : función k -> (M, 2), opcional
+        Curva que se redibuja en cada cuadro a partir del índice de la muestra
+        (por ejemplo, la elipse de manipulabilidad).
     """
     P = np.asarray(P)[..., :2]
     paso, fps_ef = _paso_muestras(Ts, fps)
     cuadros = np.arange(0, len(P), paso)
-    todos = P if P_ref is None else np.concatenate([P.reshape(-1, 2), np.asarray(P_ref)[:, :2]])
-    lo, hi = _limites(todos)
+    todos = [P.reshape(-1, 2)]
+    if P_ref is not None:
+        todos.append(np.asarray(P_ref)[:, :2])
+    if curva_extra is not None:                      # la curva extra también tiene que entrar
+        todos += [np.asarray(curva_extra(k))[:, :2] for k in cuadros]
+    lo, hi = _limites(np.concatenate(todos))
 
     fig, ax = plt.subplots(figsize=(5, 5))
     ax.set_xlim(lo[0], hi[0])
@@ -87,6 +94,7 @@ def animar_puntos(P, Ts, *, P_ref=None, estela=True, fps=30, fondo=None, titulo=
     if P_ref is not None:
         ax.plot(P_ref[:, 0], P_ref[:, 1], 'k--', lw=1, alpha=0.6, label='referencia')
     (linea_estela,) = ax.plot([], [], color=COLORES[0], lw=1, alpha=0.7, label='extremo')
+    (extra,) = ax.plot([], [], color=COLORES[2], lw=1.5)
     (cadena,) = ax.plot([], [], 'o-', color='0.25', lw=4, ms=7, mfc='white', mew=2)
     texto = ax.text(0.02, 0.96, '', transform=ax.transAxes, va='top')
     if P_ref is not None or estela:
@@ -96,15 +104,18 @@ def animar_puntos(P, Ts, *, P_ref=None, estela=True, fps=30, fondo=None, titulo=
         cadena.set_data(P[k, :, 0], P[k, :, 1])
         if estela:
             linea_estela.set_data(P[:k + 1, -1, 0], P[:k + 1, -1, 1])
+        if curva_extra is not None:
+            C = np.asarray(curva_extra(k))
+            extra.set_data(C[:, 0], C[:, 1])
         texto.set_text(f't = {k * Ts:.2f} s')
-        return cadena, linea_estela, texto
+        return cadena, linea_estela, extra, texto
 
     anim = FuncAnimation(fig, actualizar, frames=cuadros, interval=1000 / fps_ef, blit=True)
     return _a_html(anim, fig, fps_ef, guardar)
 
 
-def animar_robot(robot, q, Ts, *, q_ref=None, estela=True, fps=30, fondo=None, titulo='',
-                 guardar=None):
+def animar_robot(robot, q, Ts, *, q_ref=None, estela=True, fps=30, fondo=None, curva_extra=None,
+                 titulo='', guardar=None):
     """
     Anima un robot plano (2R, 3R, SCARA visto desde arriba) a partir de su evolución articular.
 
@@ -113,6 +124,8 @@ def animar_robot(robot, q, Ts, *, q_ref=None, estela=True, fps=30, fondo=None, t
     robot : rtb.DHRobot
     q : (N, n) evolución articular, muestreada cada Ts [s]
     q_ref : (M, n), opcional. Referencia: se dibuja el camino del extremo en línea de trazos.
+    curva_extra : función q -> (M, 2), opcional. Curva que se redibuja en cada cuadro a partir
+        de la configuración del robot (por ejemplo, la elipse de manipulabilidad).
     Resto de los parámetros: ver ``animar_puntos``.
     """
     q = np.atleast_2d(q)
@@ -124,8 +137,9 @@ def animar_robot(robot, q, Ts, *, q_ref=None, estela=True, fps=30, fondo=None, t
         P[k] = robot.fkine_all(q[k]).t[:, :2]
     P[:, -1] = np.atleast_2d(robot.fkine(q).t)[:, :2]
     P_ref = None if q_ref is None else np.atleast_2d(robot.fkine(q_ref).t)[:, :2]
+    extra = None if curva_extra is None else (lambda k: curva_extra(q[k]))
     return animar_puntos(P, Ts, P_ref=P_ref, estela=estela, fps=fps, fondo=fondo,
-                         titulo=titulo, guardar=guardar)
+                         curva_extra=extra, titulo=titulo, guardar=guardar)
 
 
 # -----------------------------------------------------------------------------

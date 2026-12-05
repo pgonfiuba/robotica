@@ -20,10 +20,7 @@ from nbclient.exceptions import CellExecutionError
 RAIZ = Path(__file__).resolve().parents[2]
 
 # Notebooks que se omiten, con el motivo. Esta lista debería quedar vacía.
-OMITIR = {
-    '03_cinematica_velocidades/singularidades_IRB140.ipynb':
-        'error conocido en ikine_a (se corrige al migrar el tema 03)',
-}
+OMITIR = {}
 
 _INSTALACION = re.compile(r'^(\s*)([%!]\s*pip\s)', re.M)
 
