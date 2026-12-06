@@ -160,7 +160,10 @@ graficos.usar_estilo()
 - Una sola implementación en `robolib.animacion`, basada en `matplotlib.animation`.
 - Salida en video HTML5 si hay `ffmpeg`; si no, animación HTML interactiva (`to_jshtml`).
   Funciona igual en Colab y en local.
-- Las simulaciones en MuJoCo usan `mujoco.Renderer` + `mediapy`.
+- Las simulaciones en MuJoCo se muestran con `animacion.video_mujoco`.
+- En los modelos de MuJoCo, cada eslabón se dibuja con **el color de su eje** en los gráficos
+  (`graficos.COLORES`: eslabón 1 azul, eslabón 2 naranja, ...), para que se distingan del fondo y se
+  asocien con las curvas.
 
 ## 8. Entorno e instalación
 
