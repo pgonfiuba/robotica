@@ -35,9 +35,9 @@ def _unidades(n, robot=None):
     for i in range(n):
         prismatica = robot is not None and robot.links[i].isprismatic
         if prismatica:
-            unidades.append({'factor': 1.0, 'q': 'm', 'qd': 'm/s', 'tau': 'N'})
+            unidades.append({'factor': 1.0, 'q': 'm', 'qd': 'm/s', 'qdd': 'm/s²', 'tau': 'N'})
         else:
-            unidades.append({'factor': 180 / np.pi, 'q': '°', 'qd': '°/s', 'tau': 'N m'})
+            unidades.append({'factor': 180 / np.pi, 'q': '°', 'qd': '°/s', 'qdd': '°/s²', 'tau': 'N m'})
     return unidades
 
 
@@ -50,19 +50,20 @@ def _etiqueta_eje(simbolo, unidades, clave):
 # -----------------------------------------------------------------------------
 # Figuras
 # -----------------------------------------------------------------------------
-def graficar_evolucion(t, q, qd=None, tau=None, *, ref=None, tau_entregado=None,
+def graficar_evolucion(t, q, qd=None, tau=None, *, qdd=None, ref=None, tau_entregado=None,
                        robot=None, titulo=''):
     """
     Evolución temporal de las variables articulares: un subgráfico para q y,
-    si se pasan, otro para qd y otro para tau.
+    si se pasan, otros para qd, qdd y tau.
 
     Parámetros
     ----------
     t : (N,) tiempo [s]
     q, qd : (N, n) posiciones y velocidades articulares [rad, rad/s o m, m/s]
+    qdd : (N, n), opcional. Aceleraciones articulares [rad/s² o m/s²]
     tau : (N, n) esfuerzos (torques o fuerzas) pedidos por el controlador
     ref : dict, opcional
-        Referencia, en línea de trazos: {'q': ..., 'qd': ..., 't': ...}.
+        Referencia, en línea de trazos: {'q': ..., 'qd': ..., 'qdd': ..., 't': ...}.
         Si no tiene 't', se usa el mismo ``t``.
     tau_entregado : (N, n), opcional
         Esfuerzo que efectivamente entrega el actuador (por ejemplo, saturado).
@@ -81,13 +82,15 @@ def graficar_evolucion(t, q, qd=None, tau=None, *, ref=None, tau_entregado=None,
     filas = [('q', q, ref.get('q'))]
     if qd is not None:
         filas.append(('qd', np.atleast_2d(qd), ref.get('qd')))
+    if qdd is not None:
+        filas.append(('qdd', np.atleast_2d(qdd), ref.get('qdd')))
     if tau is not None:
         filas.append(('tau', np.atleast_2d(tau), None))
 
     fig, axs = plt.subplots(len(filas), 1, sharex=True, squeeze=False,
                             figsize=(9, 2.3 * len(filas) + 0.6))
     axs = axs[:, 0]
-    simbolos = {'q': r'$q$', 'qd': r'$\dot{q}$', 'tau': r'$\tau$'}
+    simbolos = {'q': r'$q$', 'qd': r'$\dot{q}$', 'qdd': r'$\ddot{q}$', 'tau': r'$\tau$'}
 
     for ax, (clave, datos, datos_ref) in zip(axs, filas):
         for i in range(n):
