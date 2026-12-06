@@ -243,6 +243,7 @@ def video_mujoco(model, q, Ts, *, camara=None, fps=30, alto=480, ancho=480, guar
             imagenes.append(renderer.render())
 
     fig = plt.figure(figsize=(ancho / 100, alto / 100), dpi=100)
+    fig.set_layout_engine('none')                # la imagen ocupa toda la figura: sin constrained_layout
     ax = fig.add_axes([0, 0, 1, 1])
     ax.axis('off')
     imagen = ax.imshow(imagenes[0])

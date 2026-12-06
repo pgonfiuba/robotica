@@ -99,6 +99,8 @@ Nada de redefinirlo con otros valores en una notebook.
   `estado` es un diccionario que el simulador crea vacío al empezar cada simulación: el controlador
   guarda ahí lo que tenga que recordar entre muestras (la integral del PID, un filtro, ...), igual que el
   interpolador en tiempo real del tema 04.
+- **Control de fuerza** (tema 07): el controlador recibe además la fuerza medida y la referencia de posición del
+  extremo: `u = control(t, q, qd, F, q_ref, qd_ref, p_ref, estado)`.
 
 ## 5. Notebooks
 
