@@ -60,7 +60,7 @@ def simular_lazo(robot, control, t, q_ref, qd_ref=None, qdd_ref=None, *, u_max=N
 
 
 def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=None,
-                   perturbacion=None, en_vivo=False, camara=None):
+                   perturbacion=None, entorno=None, en_vivo=False, camara=None):
     """
     Lazo de control discreto con MuJoCo. En cada instante t[k] se mide el estado del robot, se calcula la
     acción de control y se la aplica (constante) mientras MuJoCo integra Ts = t[1] - t[0].
@@ -72,6 +72,9 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
     control : función u = control(t, q, qd, q_ref, qd_ref, qdd_ref, estado), con u el torque de cada motor
         (la entrada de los actuadores, data.ctrl). ``estado`` empieza vacío en cada simulación.
     perturbacion : función f(t) -> [Fx, Fy, Fz] [N], fuerza aplicada en el sitio 'extremo' (opcional).
+    entorno : función f(t, model, data), opcional, que se llama al empezar cada período: lo que hace el
+        entorno sin que el controlador lo sepa (por ejemplo, activar la restricción que suelda un objeto a
+        la pinza).
     en_vivo : si es True, abre el visor de MuJoCo y simula en tiempo real (no funciona en Colab). Cerrando
         la ventana se termina la simulación.
     camara : nombre de la cámara del modelo con la que arranca el visor (por defecto, la cámara libre).
@@ -117,6 +120,8 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
 
     try:
         for k in range(K):
+            if entorno is not None:
+                entorno(t[k], model, data)
             # 1) Medición
             reg['q'][k], reg['qd'][k] = data.qpos[:n], data.qvel[:n]
             reg['qpos'][k] = data.qpos
