@@ -11,7 +11,8 @@ Módulos:
     graficos    estilo y figuras estándar
     animacion   animaciones de robots planos, ternas 3D y videos de MuJoCo
     trayectorias  perfiles de tramo e interpolación multi-segmento (tema 4)
-    simulacion  lazo de control discreto con Robotics Toolbox (tema 6)
+    simulacion  lazo de control discreto con Robotics Toolbox y con MuJoCo (tema 6)
+    dinamica_simbolica  cinemática y dinámica simbólicas por Euler-Lagrange (tema 5) y regresor (tema 6)
 """
 from . import entorno
 
