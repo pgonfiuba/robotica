@@ -232,3 +232,37 @@ def regresor(M, C, G, F, q, qd, qdd, desconocidos):
     Phi_fun = lambda q_, qd_, qdd_: np.array(Phi_f(q_, qd_, qdd_), dtype=float)
     tau_c_fun = lambda q_, qd_, qdd_: np.array(tau_c_f(q_, qd_, qdd_), dtype=float).ravel()
     return Phi_fun, tau_c_fun, Phi, tau_c
+
+
+def modelo_juntas_elasticas(M, C, G, q, qd, K, J, B, N):
+    """
+    Robot con transmisiones elásticas (modelo de Spong): cada motor mueve su eslabón a través de un resorte de
+    torsión. Con th la posición de cada rotor vista desde la junta (después del reductor):
+
+        M(q) qdd + C(q, qd) qd + G(q) = K (th - q)        (eslabones)
+        J thdd + B thd + K (th - q) = N u                  (motores)
+
+    Parámetros
+    ----------
+    M, C, G, q, qd : dinámica de los eslabones sin motores, de ``dinamica_lagrange``.
+    K : rigidez de cada transmisión [N m/rad].
+    J, B : inercia del rotor y rozamiento viscoso, reflejados en la junta (J = Jm N^2, B = Bm N^2).
+    N : reducción. La entrada u es el torque de cada motor.
+
+    Devuelve x, f, g: el modelo en variables de estado xd = f(x) + g(x) u, con x = [q, qd, th, thd].
+
+    Ver: 06_control_posicion/7a.linealizacion_exacta_SISO.ipynb
+    """
+    n = len(q)
+    th = sp.Matrix(sp.symbols(f'th1:{n + 1}', real=True))
+    thd = sp.Matrix(sp.symbols(f'thd1:{n + 1}', real=True))
+    q, qd = sp.Matrix(q), sp.Matrix(qd)
+    K, J, B = sp.diag(*K), sp.diag(*J), sp.diag(*B)
+    x = sp.Matrix.vstack(q, qd, th, thd)
+    tau_resorte = K * (th - q)                            # torque que el resorte aplica a cada eslabón
+    f = sp.Matrix.vstack(qd,
+                         M.inv() * (tau_resorte - C * qd - G),
+                         thd,
+                         J.inv() * (-B * thd - tau_resorte))
+    g = sp.Matrix.vstack(sp.zeros(3 * n, n), J.inv() * N)
+    return x, f, g

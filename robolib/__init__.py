@@ -13,6 +13,7 @@ Módulos:
     trayectorias  perfiles de tramo e interpolación multi-segmento (tema 4)
     simulacion  lazo de control discreto con Robotics Toolbox y con MuJoCo (tema 6)
     dinamica_simbolica  cinemática y dinámica simbólicas por Euler-Lagrange (tema 5) y regresor (tema 6)
+    no_lineal   derivadas y corchetes de Lie, grado relativo y linealización exacta (tema 6)
 """
 from . import entorno
 
