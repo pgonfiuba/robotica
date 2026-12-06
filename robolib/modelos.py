@@ -355,3 +355,149 @@ class IRB140(rtb.DHRobot):
             th[5] = np.arctan2(conf[2] * R_63[2, 1], -conf[2] * R_63[2, 0])
 
         return np.angle(np.exp(1j * (th - self.offset)))     # en (-pi, pi]
+
+
+# =============================================================================
+# myCobot 320 (Elephant Robotics), robot colaborativo de 6 ejes
+# =============================================================================
+#
+# Cinemática: parámetros DH del robot real (q = 0 y las poses coinciden con las del controlador del robot).
+# Dinámica: la masa total del catálogo (3.3 kg) repartida entre los servos (en su posición, sobre el eje de cada
+# junta) y la estructura (densidad uniforme sobre la envolvente convexa de la malla de cada eslabón). Los valores
+# se calcularon con robolib/modelos_mujoco/mycobot320/generar.py.
+
+# Servos Feetech (hojas de datos del fabricante, a 24 V; torques y velocidades a la salida del reductor).
+# La inercia del rotor no figura en las hojas: es una ESTIMACIÓN (rotor cilíndrico de acero según el tamaño
+# del servo). El rozamiento viscoso se estimó de la corriente sin carga: B = Kt (I0 - I_reposo) / w0.
+SERVOS_MYCOBOT = {
+    'SM8524BL': {'N': 254, 'tau_pico': 8.336, 'tau_nom': 2.452, 'w_max': np.deg2rad(390), 'Kt': 2.452,
+                 'R': 3.4, 'm': 0.215, 'Jm': 7.8e-7, 'B': 0.0774,
+                 'url': 'https://www.feetechrc.com/24v-85-kgcm-serial-rs485-bus-steering-gear'},
+    'SM120BL': {'N': 232, 'tau_pico': 11.768, 'tau_nom': 3.138, 'w_max': np.deg2rad(300), 'Kt': 2.942,
+                'R': 2.8, 'm': 0.485, 'Jm': 3.1e-6, 'B': 0.0899,
+                'url': 'https://www.feetechrc.com/24v-120kgcm-modbus-rtu%E8%88%B5%E6%9C%BA'},
+    'SM45BL': {'N': 353, 'tau_pico': 4.413, 'tau_nom': 1.471, 'w_max': np.deg2rad(420), 'Kt': 1.863,
+               'R': 7.0, 'm': 0.100, 'Jm': 1.15e-7, 'B': 0.0356,
+               'url': 'https://www.feetechrc.com/24v-45kgcm-rs485%E4%B8%B2%E5%8F%A3%E6%80%BB%E7%BA%BF%E8%88%B5%E6%9C%BA.html'},
+}
+
+PARAMETROS_MYCOBOT = {
+    # DH estándar: (d, a, alpha, offset) [m, rad] y límites articulares [°]
+    'DH': [(0.1739, 0.0, -np.pi / 2, 0.0),
+           (0.0, 0.135, 0.0, -np.pi / 2),
+           (0.0, 0.120, 0.0, 0.0),
+           (0.08878, 0.0, np.pi / 2, np.pi / 2),
+           (0.095, 0.0, -np.pi / 2, 0.0),
+           (0.0655, 0.0, 0.0, 0.0)],
+    'qlim': [(-170, 170), (-120, 120), (-148, 148), (-120, 135), (-169, 169), (-180, 180)],
+    'servos': ['SM8524BL', 'SM120BL', 'SM8524BL', 'SM8524BL', 'SM45BL', 'SM45BL'],
+    # Eslabones: masa [kg], centro de masa en la terna DH del eslabón [m] e inercia respecto del centro de masa,
+    # en la misma terna: (Ixx, Iyy, Izz, Ixy, Iyz, Ixz) [kg m^2]
+    'eslabones': [
+        {'m': 0.7973, 'r': (2e-05, 0.00766, 0.06046),
+         'I': (1.5964e-3, 1.353e-3, 4.768e-4, -1.8188e-7, 3.2722e-4, 6.7635e-7)},
+        {'m': 0.6784, 'r': (-0.04463, 0.00021, 0.05038),
+         'I': (1.2278e-3, 3.0124e-3, 2.1276e-3, 2.9699e-6, -3.3376e-6, 7.9847e-4)},
+        {'m': 0.5551, 'r': (-0.03781, 0.00017, 0.03938),
+         'I': (1.1139e-3, 2.2916e-3, 1.3749e-3, 2.3065e-6, 3.0187e-6, -6.6704e-4)},
+        {'m': 0.2231, 'r': (-1e-05, -0.00678, 0.05001),
+         'I': (4.8195e-4, 4.5133e-4, 8.5528e-5, -1.7826e-8, -6.9975e-5, -1.0716e-7)},
+        {'m': 0.2592, 'r': (-2e-05, 0.00585, 0.02694),
+         'I': (4.2569e-4, 3.92e-4, 1.0836e-4, 2.0245e-8, 4.0353e-5, -1.427e-7)},
+        {'m': 0.0219, 'r': (0.0001, -0.00021, -0.00172),
+         'I': (5.2612e-6, 5.2608e-6, 9.1901e-6, 0.0, 0.0, 0.0)},
+    ],
+    'masa_total': 3.3,              # [kg], catálogo
+    # Límites de movimiento del robot (hoja de datos del myCobot 320)
+    'velocidad_max': np.deg2rad(180),   # de cada junta [rad/s]
+    'velocidad_extremo_max': 0.7,       # [m/s]
+}
+
+
+class MyCobot320(rtb.DHRobot):
+    """
+    Robot colaborativo myCobot 320 de Elephant Robotics: 6 juntas de rotación, accionadas por servos Feetech con
+    reductores de 232:1 a 353:1. Gravedad en -Z.
+
+    Parámetros
+    ----------
+    motores : bool
+        True: suma la inercia de los rotores (Jm), su rozamiento viscoso y la reducción (G) de cada servo.
+
+    Los valores están en ``PARAMETROS_MYCOBOT`` y ``SERVOS_MYCOBOT``; el modelo de MuJoCo es
+    robolib/modelos_mujoco/mycobot320/mycobot320.xml, con la misma cinemática y la misma dinámica.
+    La cinemática inversa analítica es la de la materia (``ikine_a``).
+    """
+
+    def __init__(self, motores=True):
+        p = PARAMETROS_MYCOBOT
+        links = []
+        for (d, a, alpha, offset), qlim, e, s in zip(p['DH'], p['qlim'], p['eslabones'], p['servos']):
+            sv = SERVOS_MYCOBOT[s]
+            extra = dict(Jm=sv['Jm'], B=sv['B'] / sv['N']**2, G=sv['N']) if motores else {}
+            links.append(rtb.RevoluteDH(d=d, a=a, alpha=alpha, offset=offset, qlim=np.deg2rad(qlim),
+                                        m=e['m'], r=e['r'], I=e['I'], **extra))
+        super().__init__(links, name='myCobot 320', gravity=[0, 0, -9.8])
+
+    def configuracion(self, q):
+        """
+        Configuración (hombro, codo, muñeca) de q, cada una +1 o -1:
+        hombro: lado del extremo respecto de la terna 1; codo: signo de q3; muñeca: signo de q5.
+        Acepta q de (6,) o (N, 6).
+        """
+        q = np.asarray(q, dtype=float)
+        una = q.ndim == 1
+        Q = np.atleast_2d(q)
+        conf = []
+        for qk in Q:
+            A = self.fkine_all(qk)
+            p16_x = (np.linalg.inv(A[1].A) @ A[6].A)[0, -1]
+            conf.append([-np.sign(p16_x), np.sign(qk[2]), np.sign(qk[4])])
+        conf = np.array(conf, dtype=int)
+        return conf[0] if una else conf
+
+    def ikine_a(self, T, conf=(1, 1, 1)):
+        """
+        Cinemática inversa analítica.
+
+        Parámetros
+        ----------
+        T : SE3 o matriz homogénea 4x4. Pose deseada de la terna 6 (brida).
+        conf : (hombro, codo, muñeca), cada una +1 o -1 (ver ``configuracion``).
+
+        Devuelve q (6,), en [-pi, pi). Lanza ``ValueError`` si la pose no es alcanzable.
+        """
+        T = T.A if isinstance(T, sm.SE3) else np.asarray(T)
+        c1, c2, c3 = conf
+        px, py, pz = T[:3, 3]
+        nx, ny, nz = T[:3, 0]
+        sx, sy, sz = T[:3, 1]
+        ax, ay, az = T[:3, 2]
+        a2, a3 = self.links[1].a, self.links[2].a
+        d1, d4, d5, d6 = self.links[0].d, self.links[3].d, self.links[4].d, self.links[5].d
+
+        # q1: indeterminación del hombro
+        discr = (px - ax * d6)**2 + (py - ay * d6)**2 - d4**2
+        if discr < 0:
+            raise ValueError('pose no alcanzable (hombro)')
+        q1 = np.arctan2(d4, c1 * np.sqrt(discr)) - np.arctan2(py - ay * d6, ax * d6 - px)
+        s1, co1 = np.sin(q1), np.cos(q1)
+        # q5: indeterminación de la muñeca; q6
+        q5 = np.arctan2(c3 * np.sqrt((ny * co1 - nx * s1)**2 + (sy * co1 - sx * s1)**2), ay * co1 - ax * s1)
+        q6 = np.arctan2(-c3 * (sy * co1 - sx * s1), c3 * (ny * co1 - nx * s1))
+        # q2 + q3 + q4
+        th234 = np.arctan2(az * c3, -c3 * (ax * co1 + ay * s1))
+        A = px * co1 - d5 * np.sin(th234) + py * s1 + d6 * np.cos(th234) * np.sin(q5)
+        B = d1 - pz + d5 * np.cos(th234) + d6 * np.sin(q5) * np.sin(th234)
+        # q3: indeterminación del codo
+        c3_ = (A**2 + B**2 - a2**2 - a3**2) / (2 * a2 * a3)
+        if abs(c3_) > 1:
+            raise ValueError('pose no alcanzable (fuera del alcance del brazo)')
+        q3 = np.arctan2(c2 * np.sqrt(1 - c3_**2), c3_)
+        den = a2**2 + a3**2 + 2 * a2 * a3 * np.cos(q3)
+        s2 = (B * a2 + B * a3 * np.cos(q3) - A * a3 * np.sin(q3)) / den
+        cc2 = (A * a2 + A * a3 * np.cos(q3) + B * a3 * np.sin(q3)) / den
+        q2 = np.arctan2(s2, cc2)
+        q4 = th234 - q2 - q3
+        q = np.array([q1, q2, q3, q4, q5, q6]) - self.offset
+        return (q + np.pi) % (2 * np.pi) - np.pi

@@ -28,4 +28,4 @@ pruebas = ["pytest", "nbclient", "nbformat", "ipykernel"]
 packages = ["robolib"]
 
 [tool.setuptools.package-data]
-robolib = ["*.mplstyle"]
+robolib = ["*.mplstyle", "modelos_mujoco/*/*.xml", "modelos_mujoco/*/mallas/*.stl"]
