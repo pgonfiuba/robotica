@@ -57,3 +57,81 @@ def simular_lazo(robot, control, t, q_ref, qd_ref=None, qdd_ref=None, *, u_max=N
 
     reg['t'] = t
     return reg
+
+
+def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=None,
+                   perturbacion=None, viewer=None):
+    """
+    Lazo de control discreto con MuJoCo. En cada instante t[k] se mide el estado del robot, se calcula la
+    acción de control y se la aplica (constante) mientras MuJoCo integra Ts = t[1] - t[0].
+
+    Parámetros
+    ----------
+    model : mujoco.MjModel. Las primeras ``model.nu`` coordenadas son las juntas del robot (un actuador
+        por junta); si la escena tiene otros cuerpos libres, sus coordenadas van después.
+    control : función u = control(t, q, qd, q_ref, qd_ref, qdd_ref, estado), con u el torque de cada motor
+        (la entrada de los actuadores, data.ctrl). ``estado`` empieza vacío en cada simulación.
+    perturbacion : función f(t) -> [Fx, Fy, Fz] [N], fuerza aplicada en el sitio 'extremo' (opcional).
+    viewer : visor pasivo de MuJoCo (opcional): la simulación se muestra en tiempo real.
+
+    Devuelve un diccionario con t, q, qd, u (torque pedido), tau_m (torque que entrega cada motor, ya
+    saturado por ctrlrange), F (perturbación) y qpos (todas las coordenadas, para los videos).
+
+    Ver: 06_control_posicion/5a.control_PD_mujoco_ideal.ipynb
+    """
+    import time
+    import mujoco
+
+    t = np.asarray(t, dtype=float)
+    Ts = t[1] - t[0]
+    n_sub = round(Ts / model.opt.timestep)               # pasos de física por período de control
+    assert abs(n_sub * model.opt.timestep - Ts) < 1e-12, 'Ts debe ser múltiplo de timestep'
+    n = model.nu
+    q_ref = np.atleast_2d(q_ref)
+    qd_ref = np.zeros_like(q_ref) if qd_ref is None else np.atleast_2d(qd_ref)
+    qdd_ref = np.zeros_like(q_ref) if qdd_ref is None else np.atleast_2d(qdd_ref)
+    id_sitio = model.site('extremo').id
+    id_cuerpo = model.site_bodyid[id_sitio]
+
+    data = mujoco.MjData(model)
+    data.qpos[:n] = q_ref[0] if q0 is None else q0
+    data.qvel[:n] = qd_ref[0]
+    mujoco.mj_forward(model, data)
+    estado = {}
+
+    K = len(t)
+    reg = {clave: np.zeros((K, n)) for clave in ('q', 'qd', 'u', 'tau_m')}
+    reg['F'] = np.zeros((K, 3))
+    reg['qpos'] = np.zeros((K, model.nq))
+    t_real0 = time.perf_counter()
+
+    for k in range(K):
+        # 1) Medición
+        reg['q'][k], reg['qd'][k] = data.qpos[:n], data.qvel[:n]
+        reg['qpos'][k] = data.qpos
+        # 2) Ley de control
+        u = control(t[k], reg['q'][k].copy(), reg['qd'][k].copy(), q_ref[k], qd_ref[k], qdd_ref[k], estado)
+        reg['u'][k] = u
+        # 3) Actuación (constante durante Ts) y perturbación
+        data.ctrl[:] = u
+        data.qfrc_applied[:] = 0
+        if perturbacion is not None:
+            reg['F'][k] = perturbacion(t[k])
+            mujoco.mj_applyFT(model, data, reg['F'][k], np.zeros(3), data.site_xpos[id_sitio],
+                              id_cuerpo, data.qfrc_applied)
+        mujoco.mj_step(model, data, nstep=n_sub)
+        reg['tau_m'][k] = data.actuator_force          # torque que entregó cada motor
+
+        # Visor: sincroniza y espera para ir en tiempo real
+        if viewer is not None:
+            viewer.sync()
+            espera = t_real0 + t[k] + Ts - time.perf_counter()
+            if espera > 0:
+                time.sleep(espera)
+            if not viewer.is_running():
+                reg = {clave: valor[:k + 1] for clave, valor in reg.items()}
+                t = t[:k + 1]
+                break
+
+    reg['t'] = t
+    return reg
