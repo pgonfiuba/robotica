@@ -60,7 +60,7 @@ def simular_lazo(robot, control, t, q_ref, qd_ref=None, qdd_ref=None, *, u_max=N
 
 
 def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=None, qd0=None, juntas=None,
-                   perturbacion=None, entorno=None, en_vivo=False, camara=None):
+                   sensor=None, perturbacion=None, entorno=None, en_vivo=False, camara=None):
     """
     Lazo de control discreto con MuJoCo. En cada instante t[k] se mide el estado del robot, se calcula la
     acción de control y se la aplica (constante) mientras MuJoCo integra Ts = t[1] - t[0].
@@ -74,6 +74,9 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
     q0, qd0 : posición y velocidad inicial de las juntas medidas (por defecto, las de la referencia en t[0]).
     juntas : nombres de las juntas que se miden, si no son las primeras model.nu (por ejemplo, las del
         eslabón y las del motor en un robot con juntas elásticas). En ese caso hay que dar q0.
+    sensor : función (q, qd) -> (q_med, qd_med), opcional: lo que miden los sensores a partir del estado real
+        (por ejemplo, un encoder que cuantiza la posición y una velocidad estimada por diferencias). El
+        controlador recibe la medición; el registro guarda el estado real (q, qd) y la medición (q_med, qd_med).
     perturbacion : función f(t) -> [Fx, Fy, Fz] [N], fuerza aplicada en el sitio 'extremo' (opcional).
     entorno : función f(t, model, data), opcional, que se llama al empezar cada período: lo que hace el
         entorno sin que el controlador lo sepa (por ejemplo, activar la restricción que suelda un objeto a
@@ -121,7 +124,7 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
             viewer.cam.fixedcamid = model.camera(camara).id
 
     K = len(t)
-    reg = {clave: np.zeros((K, len(i_q))) for clave in ('q', 'qd')}
+    reg = {clave: np.zeros((K, len(i_q))) for clave in ('q', 'qd', 'q_med', 'qd_med')}
     reg.update({clave: np.zeros((K, n)) for clave in ('u', 'tau_m')})
     reg['F'] = np.zeros((K, 3))
     reg['qpos'] = np.zeros((K, model.nq))
@@ -134,8 +137,13 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
             # 1) Medición
             reg['q'][k], reg['qd'][k] = data.qpos[i_q], data.qvel[i_v]
             reg['qpos'][k] = data.qpos
+            if sensor is None:
+                q_med, qd_med = reg['q'][k].copy(), reg['qd'][k].copy()
+            else:
+                q_med, qd_med = sensor(reg['q'][k].copy(), reg['qd'][k].copy())
+            reg['q_med'][k], reg['qd_med'][k] = q_med, qd_med
             # 2) Ley de control
-            u = control(t[k], reg['q'][k].copy(), reg['qd'][k].copy(), q_ref[k], qd_ref[k], qdd_ref[k], estado)
+            u = control(t[k], q_med, qd_med, q_ref[k], qd_ref[k], qdd_ref[k], estado)
             reg['u'][k] = u
             # 3) Actuación (constante durante Ts) y perturbación
             data.ctrl[:] = u

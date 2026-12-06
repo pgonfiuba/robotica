@@ -1,0 +1,74 @@
+<!-- Bloque para pegar en el campus (Moodle): en el editor, botón "</>" (código HTML) y pegar todo.
+     Solo usa estilos en línea y tablas, que Moodle conserva. Los enlaces apuntan a la rama 2027 del repositorio. -->
+<div style="font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2933; max-width: 860px; margin: 0 auto;">
+
+  <div style="background-color: #1f4e79; color: #ffffff; padding: 18px 22px; border-radius: 8px 8px 0 0;">
+    <div style="font-size: 13px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.85;">Robótica · FIUBA</div>
+    <div style="font-size: 24px; font-weight: 600; margin-top: 4px;">Trabajos prácticos integradores</div>
+  </div>
+  <div style="background-color: #f3f6f9; padding: 12px 22px; border-radius: 0 0 8px 8px; font-size: 14px; line-height: 1.5;">
+    Cada trabajo práctico tiene su enunciado y una notebook de partida que se abre directamente en Google Colab
+    (no hace falta instalar nada). Las condiciones de entrega están en este campus.
+  </div>
+
+  <!-- ===================== TP 1 ===================== -->
+  <table style="width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 22px; border: 1px solid #d5dde5; border-radius: 8px;">
+    <tr>
+      <td style="width: 8px; background-color: #ff7f0e; border-radius: 8px 0 0 8px;"></td>
+      <td style="padding: 16px 20px;">
+        <div style="font-size: 12px; color: #ff7f0e; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">TP 1</div>
+        <div style="font-size: 20px; font-weight: 600; margin: 2px 0 8px 0;">[Título del TP 1]</div>
+        <div style="font-size: 14px; line-height: 1.55; color: #3e4c59;">
+          [Descripción breve del TP 1: qué hay que hacer y con qué herramientas.]
+        </div>
+        <div style="margin-top: 14px;">
+          <a href="https://github.com/pgonfiuba/robotica/tree/2027/TP" target="_blank"
+             style="display: inline-block; background-color: #1f4e79; color: #ffffff; text-decoration: none; padding: 8px 16px; border-radius: 5px; font-size: 14px; font-weight: 600; margin-right: 8px;">Ver el enunciado</a>
+          <a href="https://github.com/pgonfiuba/robotica/tree/2027/TP" target="_blank"
+             style="display: inline-block; background-color: #ffffff; color: #1f4e79; text-decoration: none; padding: 7px 15px; border: 1px solid #1f4e79; border-radius: 5px; font-size: 14px; font-weight: 600;">Abrir en Colab</a>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ===================== TP 2 ===================== -->
+  <table style="width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 18px; border: 1px solid #d5dde5; border-radius: 8px;">
+    <tr>
+      <td style="width: 8px; background-color: #1f77b4; border-radius: 8px 0 0 8px;"></td>
+      <td style="padding: 16px 20px;">
+        <div style="font-size: 12px; color: #1f77b4; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;">TP 2</div>
+        <div style="font-size: 20px; font-weight: 600; margin: 2px 0 8px 0;">Control del myCobot 320</div>
+        <div style="font-size: 14px; line-height: 1.55; color: #3e4c59;">
+          Diseñar el control de posición de un robot colaborativo de 6 ejes, simulado en MuJoCo con los datos reales de
+          sus servos. El robot repite una rutina de <i>pick-and-place</i>: primero hay que cumplir las cotas de error
+          con el tiempo de ciclo estándar, y después reducir ese tiempo sin salirse de las cotas ni de los límites del
+          robot.
+        </div>
+        <table style="margin-top: 12px; border-collapse: collapse; font-size: 13px; color: #3e4c59;">
+          <tr>
+            <td style="padding: 4px 14px 4px 0; border-bottom: 1px solid #e4e9ee;"><b>Punto de partida</b></td>
+            <td style="padding: 4px 0; border-bottom: 1px solid #e4e9ee;">un PD sin ajustar: el extremo se aparta casi 2 cm de la trayectoria</td>
+          </tr>
+          <tr>
+            <td style="padding: 4px 14px 4px 0; border-bottom: 1px solid #e4e9ee;"><b>Objetivo</b></td>
+            <td style="padding: 4px 0; border-bottom: 1px solid #e4e9ee;">error &lt; 2 mm en movimiento y &lt; 1 mm detenido, sin saturar los motores</td>
+          </tr>
+          <tr>
+            <td style="padding: 4px 14px 4px 0;"><b>Desafío</b></td>
+            <td style="padding: 4px 0;">el menor tiempo de ciclo (estándar: 3.75 s)</td>
+          </tr>
+        </table>
+        <div style="margin-top: 14px;">
+          <a href="https://github.com/pgonfiuba/robotica/tree/2027/TP/2_control_mycobot" target="_blank"
+             style="display: inline-block; background-color: #1f4e79; color: #ffffff; text-decoration: none; padding: 8px 16px; border-radius: 5px; font-size: 14px; font-weight: 600; margin-right: 8px;">Ver el enunciado</a>
+          <a href="https://colab.research.google.com/github/pgonfiuba/robotica/blob/2027/TP/2_control_mycobot/1.simulacion_base.ipynb" target="_blank"
+             style="display: inline-block; background-color: #ffffff; color: #1f4e79; text-decoration: none; padding: 7px 15px; border: 1px solid #1f4e79; border-radius: 5px; font-size: 14px; font-weight: 600;">Abrir en Colab</a>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <div style="font-size: 12px; color: #7b8794; margin-top: 18px; text-align: center;">
+    Material del curso: <a href="https://github.com/pgonfiuba/robotica/tree/2027" target="_blank" style="color: #1f4e79;">github.com/pgonfiuba/robotica</a>
+  </div>
+</div>

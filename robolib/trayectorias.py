@@ -113,3 +113,101 @@ def interp_joint(puntos, Td, vmax=None, tacc=0.2, Ts=1e-3, tramo=tramo_trapezoid
     q, qd, qdd = np.array(q), np.array(qd), np.array(qdd)
     t = np.arange(1, len(q) + 1) * Ts
     return t, q, qd, qdd
+
+
+def interp_cartesiano(poses, Td, tacc=0.2, Ts=1e-3, tramo=tramo_trapezoidal):
+    """
+    Interpolación multi-segmento en el espacio cartesiano: la posición en línea recta y la orientación con el
+    vector de rotación relativo a la orientación de cada punto de paso (equivale a SLERP en la zona de velocidad
+    constante), con los mismos perfiles de tramo que en el espacio articular.
+
+    Parámetros
+    ----------
+    poses : lista de SE3, poses de paso; la trayectoria se detiene en la última.
+    Td : (n_poses - 1,) duración de cada segmento [s].
+    tacc, Ts, tramo : como en ``interp_joint``.
+
+    Devuelve t, poses (lista de SE3), v, w, a, gam: velocidad y aceleración lineal y angular (N, 3), calculadas
+    numéricamente a partir de las poses.
+
+    Ver: 04_trayectorias/2.movimiento_cartesiano.ipynb
+    """
+    import spatialmath as sm
+
+    poses = list(poses) + [poses[-1]]                 # detenerse en el último punto
+    Td = list(Td) + [0.0]
+    tray = []
+    pose_A = poses[0]
+    for i in range(len(poses) - 1):
+        RB = poses[i].R
+        # Puntos del tramo: posición y vector de rotación relativo a la orientación del punto de paso
+        th, k = sm.SO3(pose_A.R @ RB.T).angvec()
+        A = np.hstack([pose_A.t, th * k])
+        B = np.hstack([poses[i].t, np.zeros(3)])
+        th, k = sm.SO3(poses[i + 1].R @ RB.T).angvec()
+        C = np.hstack([poses[i + 1].t, th * k])
+
+        T = max(Td[i], 2 * tacc)
+        ultimo = i == len(poses) - 2
+        fin = tacc if ultimo else T - tacc           # el tramo de detención termina con la zona 1
+        for tseg in np.arange(-tacc + Ts, fin + Ts / 2, Ts):
+            X = tramo(tseg, A, B, C, T, tacc)[0]
+            th = np.linalg.norm(X[3:])
+            R_delta = sm.SO3.AngleAxis(th, X[3:] / th).A if th > 0 else np.eye(3)
+            tray.append(sm.SE3.Rt(R_delta @ RB, X[:3]))
+        pose_A = tray[-1]
+
+    t = np.arange(len(tray)) * Ts
+    p = np.array([P.t for P in tray])
+    v = np.gradient(p, Ts, axis=0)
+    a = np.gradient(v, Ts, axis=0)
+    # Velocidad angular a partir de la rotación entre las muestras vecinas (diferencia centrada, como np.gradient)
+    w = np.zeros_like(p)
+    for k in range(len(tray)):
+        k0, k1 = max(k - 1, 0), min(k + 1, len(tray) - 1)
+        th, eje = sm.SO3(tray[k1].R @ tray[k0].R.T).angvec()
+        w[k] = th * eje / ((k1 - k0) * Ts)
+    gam = np.gradient(w, Ts, axis=0)
+    return t, tray, v, w, a, gam
+
+
+def cartesiano_a_joint(robot, poses, v, w, a, gam, *, q0=None, conf=None):
+    """
+    Referencias articulares a partir de una trayectoria cartesiana:
+
+        q = cinemática inversa de cada pose
+        qd = J(q)^-1 [v; w]
+        qdd = J(q)^-1 ([a; gam] - Jd(q, qd) qd),   con Jd la derivada del Jacobiano (robot.jacob0_dot)
+
+    Parámetros
+    ----------
+    robot : rtb.DHRobot de 6 juntas.
+    poses, v, w, a, gam : de ``interp_cartesiano``.
+    q0 : configuración articular de partida, para la cinemática inversa numérica.
+    conf : configuración del robot para su cinemática inversa analítica (``robot.ikine_a(T, conf)``), si la tiene.
+        Si no se da, se usa ``ikine_LM`` partiendo de la muestra anterior.
+
+    Devuelve q, qd, qdd (N, 6).
+    """
+    N = len(poses)
+    q = np.zeros((N, robot.n))
+    q_ant = q0
+    for k, T in enumerate(poses):
+        if conf is not None and hasattr(robot, 'ikine_a'):
+            q[k] = robot.ikine_a(T, conf)
+        else:
+            sol = robot.ikine_LM(T, q0=q_ant, tol=1e-12)
+            if not sol.success:
+                raise ValueError(f'ikine_LM no converge en la muestra {k}')
+            q[k] = sol.q
+        q_ant = q[k]
+    q = np.unwrap(q, axis=0)                           # sin saltos de 2 pi
+
+    qd = np.zeros_like(q)
+    qdd = np.zeros_like(q)
+    for k in range(N):
+        J = robot.jacob0(q[k])
+        qd[k] = np.linalg.solve(J, np.r_[v[k], w[k]])
+        Jd = robot.jacob0_dot(q[k], qd[k])
+        qdd[k] = np.linalg.solve(J, np.r_[a[k], gam[k]] - Jd @ qd[k])
+    return q, qd, qdd

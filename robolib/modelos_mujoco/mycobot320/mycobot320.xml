@@ -1,0 +1,97 @@
+<mujoco model="mycobot320">
+  <!-- =====================================================================
+       myCobot 320 (Elephant Robotics). ARCHIVO GENERADO por generar.py a partir de robolib.modelos:
+       no editar a mano. Unidades SI. Ángulos en radianes.
+       Robot NOMINAL: los mismos parámetros que robolib.modelos.MyCobot320.
+       Cada cuerpo tiene la terna DH i-1 girada por la junta i: q = 0 es la misma postura que en el robot real
+       y en robolib.modelos.MyCobot320.
+       Actuadores: la entrada (data.ctrl) es el TORQUE DEL MOTOR de cada servo; gear = reducción N.
+       ===================================================================== -->
+  <compiler angle="radian" meshdir="mallas" autolimits="true"/>
+  <option timestep="1e-4" gravity="0 0 -9.8" integrator="RK4"/>
+
+  <visual>
+    <global offwidth="800" offheight="800"/>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.5 0.5 0.5" specular="0 0 0"/>
+  </visual>
+  <asset>
+    <texture name="cielo" type="skybox" builtin="gradient" rgb1="0.75 0.85 0.95" rgb2="0.98 0.98 1"
+             width="256" height="256"/>
+    <texture name="piso" type="2d" builtin="checker" rgb1="0.82 0.82 0.82" rgb2="0.9 0.9 0.9"
+             width="300" height="300"/>
+    <material name="piso" texture="piso" texrepeat="10 10"/>
+    <material name="base" rgba="0.3 0.3 0.3 1"/>
+    <material name="eje1" rgba="0.12 0.47 0.71 1" specular="0.3"/>
+    <material name="eje2" rgba="1.0 0.5 0.05 1" specular="0.3"/>
+    <material name="eje3" rgba="0.17 0.63 0.17 1" specular="0.3"/>
+    <material name="eje4" rgba="0.84 0.15 0.16 1" specular="0.3"/>
+    <material name="eje5" rgba="0.58 0.4 0.74 1" specular="0.3"/>
+    <material name="eje6" rgba="0.55 0.34 0.29 1" specular="0.3"/>
+    <mesh name="base" file="base.stl"/>
+    <mesh name="link1" file="link1.stl"/>
+    <mesh name="link2" file="link2.stl"/>
+    <mesh name="link3" file="link3.stl"/>
+    <mesh name="link4" file="link4.stl"/>
+    <mesh name="link5" file="link5.stl"/>
+    <mesh name="link6" file="link6.stl"/>
+  </asset>
+
+  <default>
+    <joint type="hinge" axis="0 0 1"/>
+    <geom type="mesh" contype="0" conaffinity="0"/>
+  </default>
+
+  <worldbody>
+    <light directional="true" pos="0.5 -0.5 1.5" dir="-0.3 0.3 -1" diffuse="0.5 0.5 0.5"/>
+    <geom name="piso" type="plane" size="0.6 0.6 0.01" material="piso"/>
+    <camera name="frente" pos="0.75 -0.6 0.5" xyaxes="0.62 0.785 0 -0.3 0.24 0.92"/>
+    <camera name="lateral" pos="0.15 -0.85 0.28" xyaxes="1 0 0 0 0 1"/>
+    <geom name="base" mesh="base" material="base"/>
+    <body name="link1" pos="0 0 0" quat="1 0 0 0">
+      <!-- Servo SM8524BL: N = 254, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+      <joint name="q1" range="-2.96706 2.96706" armature="0.05032248" damping="0.0774"/>
+      <inertial pos="2e-05 0.06046 0.16624" mass="0.7973" fullinertia="0.0015964 0.0004768 0.001353 6.7635e-07 1.8188e-07 -0.00032722"/>
+      <geom name="link1" mesh="link1" material="eje1"/>
+      <body name="link2" pos="0 0 0.1739" quat="0.5 -0.5 -0.5 -0.5">
+        <!-- Servo SM120BL: N = 232, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+        <joint name="q2" range="-2.09440 2.09440" armature="0.1668544" damping="0.0899"/>
+        <inertial pos="0.09037 0.00021 0.05038" mass="0.6784" fullinertia="0.0012278 0.0030124 0.0021276 2.9699e-06 0.00079847 -3.3376e-06"/>
+        <geom name="link2" mesh="link2" material="eje2"/>
+        <body name="link3" pos="0.135 0 0" quat="1 0 0 0">
+          <!-- Servo SM8524BL: N = 254, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+          <joint name="q3" range="-2.58309 2.58309" armature="0.05032248" damping="0.0774"/>
+          <inertial pos="0.08219 0.00017 0.03938" mass="0.5551" fullinertia="0.0011139 0.0022916 0.0013749 2.3065e-06 -0.00066704 3.0187e-06"/>
+          <geom name="link3" mesh="link3" material="eje3"/>
+          <body name="link4" pos="0.12 0 0" quat="0.707107 0 0 0.707107">
+            <!-- Servo SM8524BL: N = 254, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+            <joint name="q4" range="-2.09440 2.35619" armature="0.05032248" damping="0.0774"/>
+            <inertial pos="-1e-05 -0.05001 0.082" mass="0.2231" fullinertia="0.00048195 8.5528e-05 0.00045133 1.0716e-07 -1.7826e-08 6.9975e-05"/>
+            <geom name="link4" mesh="link4" material="eje4"/>
+            <body name="link5" pos="0 0 0.08878" quat="0.707107 0.707107 0 2.77556e-17">
+              <!-- Servo SM45BL: N = 353, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+              <joint name="q5" range="-2.94961 2.94961" armature="0.014330035" damping="0.0356"/>
+              <inertial pos="-2e-05 0.02694 0.08915" mass="0.2592" fullinertia="0.00042569 0.00010836 0.000392 -1.427e-07 -2.0245e-08 -4.0353e-05"/>
+              <geom name="link5" mesh="link5" material="eje5"/>
+              <body name="link6" pos="0 0 0.095" quat="0.707107 -0.707107 0 2.77556e-17">
+                <!-- Servo SM45BL: N = 353, armature = Jm N^2 (Jm estimada), damping = B (de la hoja de datos) -->
+                <joint name="q6" range="-3.14159 3.14159" armature="0.014330035" damping="0.0356"/>
+                <inertial pos="0.0001 -0.00021 0.06378" mass="0.0219" fullinertia="5.2612e-06 5.2608e-06 9.1901e-06 0 0 0"/>
+                <geom name="link6" mesh="link6" material="eje6"/>
+                <site name="extremo" pos="0 0 0.0655" quat="1 0 0 0" size="0.008" rgba="0.2 0.2 0.2 1"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <motor name="motor1" joint="q1" gear="254" ctrlrange="-0.032819 0.032819"/>   <!-- SM8524BL: torque pico 8.336 N m a la salida -->
+    <motor name="motor2" joint="q2" gear="232" ctrlrange="-0.050724 0.050724"/>   <!-- SM120BL: torque pico 11.768 N m a la salida -->
+    <motor name="motor3" joint="q3" gear="254" ctrlrange="-0.032819 0.032819"/>   <!-- SM8524BL: torque pico 8.336 N m a la salida -->
+    <motor name="motor4" joint="q4" gear="254" ctrlrange="-0.032819 0.032819"/>   <!-- SM8524BL: torque pico 8.336 N m a la salida -->
+    <motor name="motor5" joint="q5" gear="353" ctrlrange="-0.012501 0.012501"/>   <!-- SM45BL: torque pico 4.413 N m a la salida -->
+    <motor name="motor6" joint="q6" gear="353" ctrlrange="-0.012501 0.012501"/>   <!-- SM45BL: torque pico 4.413 N m a la salida -->
+  </actuator>
+</mujoco>
