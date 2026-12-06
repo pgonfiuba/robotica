@@ -90,6 +90,34 @@ def eslabones_dp(motores=False):
     return eslabones
 
 
+def parametros_lagrange_dp(motores=False):
+    """
+    Parámetros del doble péndulo para ``robolib.dinamica_simbolica``: ternas DH distales, momentos de
+    primer orden y de inercia respecto del ORIGEN de la terna de cada eslabón (en su extremo).
+
+    Devuelve (DH, parametros), dos diccionarios {i: {...}}.
+
+    Ver: 05_dinamica/1.dinamica_simbolica.ipynb
+    """
+    p = PARAMETROS_DP
+    a = p['a']
+    DH = {i: {'a': a, 'alpha': 0, 'd': 0, 'tipo': 'r'} for i in range(2)}
+    parametros = {}
+    for i, e in enumerate(eslabones_dp(motores)):
+        m = e['m']
+        xg = e['x_cm'] - a                       # centro de masa en la terna DH (en el extremo del eslabón)
+        Ixx, Iyy, Izz = e['I']                   # respecto del centro de masa
+        parametros[i] = {'m': m, 'mxg': m * xg, 'myg': 0, 'mzg': 0,
+                         'Ioxx': Ixx,                         # Steiner: traslación sobre x
+                         'Ioyy': Iyy + m * xg**2,
+                         'Iozz': Izz + m * xg**2,
+                         'Ioxy': 0, 'Ioxz': 0, 'Ioyz': 0}
+        if motores:
+            mot = p['motores'][i]
+            parametros[i].update({'Jm': mot['Jm'], 'B': mot['B'], 'Tc': 0, 'G': p['G']})
+    return DH, parametros
+
+
 class DoblePendulo(rtb.DHRobot):
     """
     Doble péndulo: robot plano 2R que se mueve en el plano XY, con la gravedad en -Y.
