@@ -65,3 +65,10 @@ def test_animar_ternas():
     animacion.animar_ternas(np.array(R), 0.05, fps=10, fondo=lambda ax: ax.plot([0, 0], [0, 0], [-1, 1]))
     T = sm.SE3([sm.SE3.Trans(a, 0, 0) * sm.SE3.Rx(a) for a in np.linspace(0, 1, 20)])
     animacion.animar_ternas(T, 0.05, estela=True, fps=10)
+
+
+def test_animar_varios():
+    t, q, _ = _datos(N=100)
+    html = animacion.animar_varios(DoblePendulo(), [q, q + 0.1], 0.01, etiquetas=['a', 'b'], fps=10)
+    assert '<video' in html.data or 'animation' in html.data.lower()
+
