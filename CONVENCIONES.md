@@ -41,6 +41,7 @@ acá primero y después en el código.
 | `robolib.trayectorias` | Interpoladores ya enseñados (trapezoidal, perfil S) |
 | `robolib.simulacion` | Lazo de control discreto ya enseñado (rtb y MuJoCo) |
 | `robolib.dinamica_simbolica` | Cinemática y dinámica simbólicas por Euler-Lagrange (tema 5) y su factorización en un regresor lineal en los parámetros (control adaptativo) |
+| `robolib.no_lineal` | Geometría diferencial para sistemas no lineales afines a la entrada: derivadas y corchetes de Lie, controlabilidad, involutividad, grado relativo, matriz de desacoplamiento y linealización exacta |
 | `robolib.entorno` | Detección de Colab y configuración (por ejemplo, `MUJOCO_GL=egl`) |
 
 ## 3. Modelos

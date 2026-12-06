@@ -59,7 +59,7 @@ def simular_lazo(robot, control, t, q_ref, qd_ref=None, qdd_ref=None, *, u_max=N
     return reg
 
 
-def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=None,
+def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=None, qd0=None, juntas=None,
                    perturbacion=None, entorno=None, en_vivo=False, camara=None):
     """
     Lazo de control discreto con MuJoCo. En cada instante t[k] se mide el estado del robot, se calcula la
@@ -67,10 +67,13 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
 
     Parámetros
     ----------
-    model : mujoco.MjModel. Las primeras ``model.nu`` coordenadas son las juntas del robot (un actuador
-        por junta); si la escena tiene otros cuerpos libres, sus coordenadas van después.
+    model : mujoco.MjModel. Por defecto se miden las primeras ``model.nu`` coordenadas (las juntas del robot,
+        un actuador por junta); si la escena tiene otros cuerpos libres, sus coordenadas van después.
     control : función u = control(t, q, qd, q_ref, qd_ref, qdd_ref, estado), con u el torque de cada motor
         (la entrada de los actuadores, data.ctrl). ``estado`` empieza vacío en cada simulación.
+    q0, qd0 : posición y velocidad inicial de las juntas medidas (por defecto, las de la referencia en t[0]).
+    juntas : nombres de las juntas que se miden, si no son las primeras model.nu (por ejemplo, las del
+        eslabón y las del motor en un robot con juntas elásticas). En ese caso hay que dar q0.
     perturbacion : función f(t) -> [Fx, Fy, Fz] [N], fuerza aplicada en el sitio 'extremo' (opcional).
     entorno : función f(t, model, data), opcional, que se llama al empezar cada período: lo que hace el
         entorno sin que el controlador lo sepa (por ejemplo, activar la restricción que suelda un objeto a
@@ -94,6 +97,11 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
     n_sub = round(Ts / model.opt.timestep)               # pasos de física por período de control
     assert abs(n_sub * model.opt.timestep - Ts) < 1e-12, 'Ts debe ser múltiplo de timestep'
     n = model.nu
+    if juntas is None:
+        i_q = i_v = np.arange(n)
+    else:
+        i_q = np.array([model.jnt_qposadr[model.joint(j).id] for j in juntas])
+        i_v = np.array([model.jnt_dofadr[model.joint(j).id] for j in juntas])
     q_ref = np.atleast_2d(q_ref)
     qd_ref = np.zeros_like(q_ref) if qd_ref is None else np.atleast_2d(qd_ref)
     qdd_ref = np.zeros_like(q_ref) if qdd_ref is None else np.atleast_2d(qdd_ref)
@@ -101,8 +109,8 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
     id_cuerpo = model.site_bodyid[id_sitio]
 
     data = mujoco.MjData(model)
-    data.qpos[:n] = q_ref[0] if q0 is None else q0
-    data.qvel[:n] = qd_ref[0]
+    data.qpos[i_q] = q_ref[0] if q0 is None else q0
+    data.qvel[i_v] = (qd_ref[0] if juntas is None else 0) if qd0 is None else qd0
     mujoco.mj_forward(model, data)
     estado = {}
     viewer = None
@@ -113,7 +121,8 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
             viewer.cam.fixedcamid = model.camera(camara).id
 
     K = len(t)
-    reg = {clave: np.zeros((K, n)) for clave in ('q', 'qd', 'u', 'tau_m')}
+    reg = {clave: np.zeros((K, len(i_q))) for clave in ('q', 'qd')}
+    reg.update({clave: np.zeros((K, n)) for clave in ('u', 'tau_m')})
     reg['F'] = np.zeros((K, 3))
     reg['qpos'] = np.zeros((K, model.nq))
     t_real0 = time.perf_counter()
@@ -123,7 +132,7 @@ def simular_mujoco(model, control, t, q_ref, qd_ref=None, qdd_ref=None, *, q0=No
             if entorno is not None:
                 entorno(t[k], model, data)
             # 1) Medición
-            reg['q'][k], reg['qd'][k] = data.qpos[:n], data.qvel[:n]
+            reg['q'][k], reg['qd'][k] = data.qpos[i_q], data.qvel[i_v]
             reg['qpos'][k] = data.qpos
             # 2) Ley de control
             u = control(t[k], reg['q'][k].copy(), reg['qd'][k].copy(), q_ref[k], qd_ref[k], qdd_ref[k], estado)
