@@ -94,8 +94,11 @@ Nada de redefinirlo con otros valores en una notebook.
   (`gravity=[0, -9.8, 0]`). En MuJoCo, la terna mundo coincide con la terna base DH.
 - **Control**: la acción de control `u` es el **torque del motor**; a la junta llega `G·u`.
   La saturación es una propiedad del motor (la aplica el simulador), no del controlador.
-- **Control discreto**: período `Ts = 1 ms`, `u` constante entre muestras. El controlador es
-  una clase con `reset()` y `__call__(k, q, qd, q_ref, qd_ref, qdd_ref)`, evaluada una vez por muestra.
+- **Control discreto**: período `Ts = 1 ms`, `u` constante entre muestras. El controlador es una
+  **función** `u = control(t, q, qd, q_ref, qd_ref, qdd_ref, estado)`, evaluada una vez por muestra.
+  `estado` es un diccionario que el simulador crea vacío al empezar cada simulación: el controlador
+  guarda ahí lo que tenga que recordar entre muestras (la integral del PID, un filtro, ...), igual que el
+  interpolador en tiempo real del tema 04.
 
 ## 5. Notebooks
 
