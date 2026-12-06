@@ -18,6 +18,7 @@ y [MuJoCo](https://mujoco.org).
 | 5. Dinámica | [`05_dinamica`](05_dinamica) |
 | 6. Control de posición | [`06_control_posicion`](06_control_posicion) |
 | 7. Control de fuerzas | [`07_control_fuerzas`](07_control_fuerzas) |
+| Trabajos prácticos integradores | [`TP`](TP) |
 
 ## Cómo usar las notebooks
 

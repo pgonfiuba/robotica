@@ -35,13 +35,14 @@ acá primero y después en el código.
 
 | Módulo | Contenido |
 |---|---|
-| `robolib.modelos` | Doble péndulo, SCARA e IRB140: una única definición de cada uno, con su cinemática inversa analítica |
+| `robolib.modelos` | Doble péndulo, SCARA, IRB140 y myCobot 320: una única definición de cada uno, con su cinemática inversa analítica. Los modelos de MuJoCo que se comparten están en `robolib/modelos_mujoco/` |
 | `robolib.graficos` | Estilo único de matplotlib y figuras estándar (evolución articular, error, trayectoria cartesiana) |
 | `robolib.animacion` | Animación de robots planos y de ternas 3D con matplotlib; video de MuJoCo |
 | `robolib.trayectorias` | Interpoladores ya enseñados (trapezoidal, perfil S) |
 | `robolib.simulacion` | Lazo de control discreto ya enseñado (rtb y MuJoCo) |
 | `robolib.dinamica_simbolica` | Cinemática y dinámica simbólicas por Euler-Lagrange (tema 5) y su factorización en un regresor lineal en los parámetros (control adaptativo) |
 | `robolib.no_lineal` | Geometría diferencial para sistemas no lineales afines a la entrada: derivadas y corchetes de Lie, controlabilidad, involutividad, grado relativo, matriz de desacoplamiento y linealización exacta |
+| `robolib.tp_mycobot` | Apoyo del TP de control del myCobot 320: planta de MuJoCo, rutina estándar, encoders y evaluación |
 | `robolib.entorno` | Detección de Colab y configuración (por ejemplo, `MUJOCO_GL=egl`) |
 
 ## 3. Modelos
