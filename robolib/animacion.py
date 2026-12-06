@@ -253,3 +253,57 @@ def video_mujoco(model, q, Ts, *, camara=None, fps=30, alto=480, ancho=480, guar
 
     anim = FuncAnimation(fig, actualizar, frames=len(imagenes), interval=1000 / fps_ef, blit=True)
     return _a_html(anim, fig, fps_ef, guardar)
+
+
+# -----------------------------------------------------------------------------
+# Varios robots planos superpuestos
+# -----------------------------------------------------------------------------
+def animar_varios(robot, qs, Ts, *, etiquetas=None, estela=True, fps=30, titulo='', guardar=None):
+    """
+    Anima varias evoluciones del mismo robot plano en el mismo dibujo (por ejemplo, para
+    comparar simulaciones que parten de condiciones iniciales distintas).
+
+    Parámetros
+    ----------
+    robot : rtb.DHRobot
+    qs : lista de arreglos (N, n), todas con el mismo período de muestreo Ts [s]
+    etiquetas : lista de nombres para la leyenda (opcional)
+    """
+    qs = [np.atleast_2d(q) for q in qs]
+    N = min(len(q) for q in qs)
+    paso, fps_ef = _paso_muestras(Ts, fps)
+    cuadros = np.arange(0, N, paso)
+    # Posiciones de las juntas en los cuadros que se dibujan y del extremo en todas las muestras
+    P = [np.array([robot.fkine_all(q[k]).t[:, :2] for k in cuadros]) for q in qs]
+    extremos = [np.atleast_2d(robot.fkine(q[:N]).t)[:, :2] for q in qs]
+    lo, hi = _limites(np.concatenate([p.reshape(-1, 2) for p in P]))
+
+    fig, ax = plt.subplots(figsize=(5, 5))
+    ax.set_xlim(lo[0], hi[0])
+    ax.set_ylim(lo[1], hi[1])
+    ax.set_aspect('equal')
+    ax.set_xlabel('x [m]')
+    ax.set_ylabel('y [m]')
+    if titulo:
+        ax.set_title(titulo)
+    etiquetas = etiquetas or [None] * len(qs)
+    cadenas, estelas = [], []
+    for i, et in enumerate(etiquetas):
+        c = COLORES[i % len(COLORES)]
+        estelas.append(ax.plot([], [], color=c, lw=1, alpha=0.6)[0])
+        cadenas.append(ax.plot([], [], 'o-', color=c, lw=4, ms=7, mfc='white', mew=2, label=et)[0])
+    texto = ax.text(0.02, 0.96, '', transform=ax.transAxes, va='top')
+    if any(etiquetas):
+        ax.legend(loc='upper right')
+
+    def actualizar(j):
+        k = cuadros[j]
+        for P_i, ext, cadena, linea in zip(P, extremos, cadenas, estelas):
+            cadena.set_data(P_i[j, :, 0], P_i[j, :, 1])
+            if estela:
+                linea.set_data(ext[:k + 1, 0], ext[:k + 1, 1])
+        texto.set_text(f't = {k * Ts:.2f} s')
+        return (*cadenas, *estelas, texto)
+
+    anim = FuncAnimation(fig, actualizar, frames=len(cuadros), interval=1000 / fps_ef, blit=True)
+    return _a_html(anim, fig, fps_ef, guardar)
