@@ -10,6 +10,8 @@ Módulos:
     modelos     robots del curso (DoblePendulo, ...)
     graficos    estilo y figuras estándar
     animacion   animaciones de robots planos, ternas 3D y videos de MuJoCo
+    trayectorias  perfiles de tramo e interpolación multi-segmento (tema 4)
+    simulacion  lazo de control discreto con Robotics Toolbox (tema 6)
 """
 from . import entorno
 
